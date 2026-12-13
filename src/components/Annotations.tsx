@@ -110,7 +110,7 @@ const Annotations: React.FC = () => {
             {ANNOTATIONS.map((note, i) => (
                 <span
                     key={i}
-                    className={`annotation absolute font-display text-white/[0.07] whitespace-pre-line select-none ${note.sizeClass || "text-xs"
+                    className={`annotation absolute font-display text-[var(--color-text)] opacity-[0.1] whitespace-pre-line select-none ${note.sizeClass || "text-xs"
                         }`}
                     style={{
                         ...note.position,

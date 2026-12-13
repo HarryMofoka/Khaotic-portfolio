@@ -19,8 +19,6 @@
  * Props:
  *   @prop isMenuOpen    — Whether the fullscreen menu overlay is open.
  *   @prop onMenuToggle  — Callback to open/close the menu overlay.
- *   @prop isLight       — Current light/dark theme state (for icon swap).
- *   @prop toggleTheme   — Callback to toggle the colour theme.
  *
  * GSAP Animation Notes:
  *   The intro animation (slide-in from top) is handled by the parent's
@@ -219,7 +217,7 @@ const Navbar: React.FC<NavbarProps> = ({
                 >
                     {/* South African clock — hidden on mobile */}
                     <div className="hidden md:flex items-center gap-2 text-[14px] font-sans font-normal tracking-wide whitespace-nowrap text-[var(--color-text-dim)]">
-                        <span>SAR</span>
+                        <span>SAST</span>
                         <span ref={timeRef} className="tabular-nums">
                             --:--
                         </span>

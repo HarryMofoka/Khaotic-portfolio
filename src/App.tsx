@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Link, useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 /* Components */
 import Navbar from "./components/Navbar";
@@ -12,6 +13,7 @@ import ProjectModal from "./components/ProjectModal";
 import AmbientSound from "./components/AmbientSound";
 import Footer from "./components/Footer";
 import Loader from "./components/Loader";
+import { PROJECTS } from "./data/projects";
 
 /* Views */
 import HomeView from "./views/HomeView";
@@ -20,69 +22,87 @@ import LabPage from "./views/LabPage";
 import AboutPage from "./views/AboutPage";
 import ContactPage from "./views/ContactPage";
 
-/**
- * ScrollToTop Component — Resets window scroll position on every route change.
- * Essential for the 'multi-page' feel in an SPA.
- */
-const ScrollToTop = ({ lenis }: { lenis: Lenis | null }) => {
+gsap.registerPlugin(ScrollTrigger);
+
+const ScrollToTop = ({ lenisRef }: { lenisRef: React.RefObject<Lenis | null> }) => {
     const { pathname } = useLocation();
 
     useEffect(() => {
-        // Disable browser's automatic scroll restoration on reload
-        if ('scrollRestoration' in window.history) {
-            window.history.scrollRestoration = 'manual';
+        if ("scrollRestoration" in window.history) {
+            window.history.scrollRestoration = "manual";
         }
-
         window.scrollTo(0, 0);
-        if (lenis) {
-            lenis.scrollTo(0, { immediate: true });
-        }
-    }, [pathname, lenis]);
+        lenisRef.current?.scrollTo(0, { immediate: true });
+    }, [pathname, lenisRef]);
 
     return null;
 };
 
+const NotFoundView: React.FC = () => (
+    <main className="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-[var(--color-bg)] text-[var(--color-text)]">
+        <span className="font-mono text-xs uppercase tracking-[0.4em] text-[var(--color-accent)] mb-4">
+            Error 404
+        </span>
+        <h1 className="font-display text-5xl md:text-7xl mb-6">Signal Lost</h1>
+        <p className="font-sans text-[var(--color-text-dim)] max-w-md mb-8">
+            The route you requested does not exist in this quadrant of the KHAOTIC archive.
+        </p>
+        <Link
+            to="/"
+            className="px-6 py-3 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-sm uppercase tracking-widest hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] transition-colors"
+        >
+            Return Home
+        </Link>
+    </main>
+);
+
 const App: React.FC = () => {
-    /* -------------------------------------------------------------------------
-     * State
-     * ----------------------------------------------------------------------- */
+    const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [selectedProjectIndex, setSelectedProjectIndex] = useState<number | null>(null);
     const [isModalVisible, setIsModalVisible] = useState(false);
-    const [isLoaded, setIsLoaded] = useState(false);
+    const [isLoaded, setIsLoaded] = useState(prefersReducedMotion);
 
-    /* -------------------------------------------------------------------------
-     * Smooth Scroll (Lenis)
-     * ----------------------------------------------------------------------- */
     const lenisRef = useRef<Lenis | null>(null);
 
     useEffect(() => {
-        lenisRef.current = new Lenis({
-            duration: 1.2,
+        const lenis = new Lenis({
+            duration: prefersReducedMotion ? 0.01 : 1.2,
             easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             orientation: "vertical",
             gestureOrientation: "vertical",
-            smoothWheel: true,
+            smoothWheel: !prefersReducedMotion,
             wheelMultiplier: 1,
             touchMultiplier: 2,
             infinite: false,
         });
+        lenisRef.current = lenis;
 
-        let rafId: number;
-        function raf(time: number) {
-            lenisRef.current?.raf(time);
-            rafId = requestAnimationFrame(raf);
-        }
+        // Synchronize Lenis with GSAP ScrollTrigger
+        lenis.on("scroll", ScrollTrigger.update);
 
-        rafId = requestAnimationFrame(raf);
+        const tickerCallback = (time: number) => {
+            lenis.raf(time * 1000);
+        };
+        gsap.ticker.add(tickerCallback);
+        gsap.ticker.lagSmoothing(0);
 
         return () => {
-            lenisRef.current?.destroy();
-            cancelAnimationFrame(rafId);
+            gsap.ticker.remove(tickerCallback);
+            lenis.destroy();
+            lenisRef.current = null;
         };
-    }, []);
+    }, [prefersReducedMotion]);
 
-    // Stop/Start scroll based on overlay states
+    useEffect(() => {
+        if (prefersReducedMotion) {
+            gsap.set("#nav-pill", { opacity: 1, y: 0 });
+        }
+    }, [prefersReducedMotion]);
+
     useEffect(() => {
         if (isMenuOpen || isModalVisible) {
             lenisRef.current?.stop();
@@ -91,18 +111,14 @@ const App: React.FC = () => {
         }
     }, [isMenuOpen, isModalVisible]);
 
-    /* -------------------------------------------------------------------------
-     * Handlers
-     * ----------------------------------------------------------------------- */
     const handleLoaderComplete = useCallback(() => {
         setIsLoaded(true);
-        // Reveal Navbar after loader completes
         gsap.to("#nav-pill", {
             opacity: 1,
             y: 0,
-            duration: 1.2,
+            duration: 1.0,
             ease: "power4.out",
-            delay: 0.2
+            delay: 0.1,
         });
     }, []);
 
@@ -111,9 +127,15 @@ const App: React.FC = () => {
         setIsModalVisible(true);
     }, []);
 
+    const handleNextProject = useCallback(() => {
+        setSelectedProjectIndex((prev) =>
+            prev === null ? 0 : (prev + 1) % PROJECTS.length,
+        );
+    }, []);
+
     const handleModalClose = useCallback(() => {
         setIsModalVisible(false);
-        setTimeout(() => setSelectedProjectIndex(null), 800);
+        setTimeout(() => setSelectedProjectIndex(null), 500);
     }, []);
 
     const handleMenuToggle = useCallback(() => {
@@ -124,54 +146,44 @@ const App: React.FC = () => {
         setIsMenuOpen(false);
     }, []);
 
-    /* -------------------------------------------------------------------------
-     * Render
-     * ----------------------------------------------------------------------- */
+    const handleScrollToTop = useCallback(() => {
+        if (lenisRef.current) {
+            lenisRef.current.scrollTo(0);
+        } else {
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+        }
+    }, [prefersReducedMotion]);
+
     return (
-        <div className="w-full min-h-screen cursor-none font-sans antialiased selection:bg-[var(--color-accent)] selection:text-white bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden">
-            <ScrollToTop lenis={lenisRef.current} />
+        <div className="w-full min-h-screen font-sans antialiased selection:bg-[var(--color-accent)] selection:text-white bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden">
+            <ScrollToTop lenisRef={lenisRef} />
 
-            {/* Global Distortion Overlay — static noise layer */}
             <NoiseOverlay />
-
-            {/* Custom Interactive Cursor */}
             <CustomCursor />
-
-            {/* Ambient Soundscape Controller */}
-            <AmbientSound />
-
-            {/* Navigation Bar */}
+            <AmbientSound isMenuOpen={isMenuOpen} />
             <Navbar isMenuOpen={isMenuOpen} onMenuToggle={handleMenuToggle} />
+            <MenuOverlay isOpen={isMenuOpen} onClose={handleMenuClose} />
+            {!prefersReducedMotion && <Loader onComplete={handleLoaderComplete} />}
 
-            {/* Fullscreen Menu Overlay */}
-            <MenuOverlay
-                isOpen={isMenuOpen}
-                onClose={handleMenuClose}
-            />
-
-            {/* Intro Loader */}
-            <Loader onComplete={handleLoaderComplete} />
-
-            {/* Page Transitions & Content — only show if loaded */}
-            <div className={`transition-opacity duration-1000 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+            <div className={`transition-opacity duration-700 ${isLoaded ? "opacity-100" : "opacity-0"}`}>
                 <Routes>
                     <Route path="/" element={<HomeView onProjectOpen={handleProjectOpen} />} />
                     <Route path="/work" element={<WorkPage />} />
                     <Route path="/lab" element={<LabPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/contact" element={<ContactPage />} />
+                    <Route path="*" element={<NotFoundView />} />
                 </Routes>
             </div>
 
-            {/* Global Project Detail Modal — renders over any page */}
             <ProjectModal
                 isVisible={isModalVisible}
                 projectIndex={selectedProjectIndex}
                 onClose={handleModalClose}
+                onNextProject={handleNextProject}
             />
 
-            {/* Global Footer */}
-            <Footer />
+            <Footer onScrollToTop={handleScrollToTop} />
         </div>
     );
 };

@@ -155,8 +155,9 @@ const AmbientSound: React.FC<AmbientSoundProps> = ({ isMenuOpen = false }) => {
 
     return (
         <button
+            type="button"
             onClick={toggleSound}
-            className="fixed bottom-6 right-6 z-[60] w-10 h-10 rounded-full border border-white/10 bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/40 hover:text-[#FF3D00] hover:border-[#FF3D00]/30 transition-all duration-300 nav-link"
+            className="fixed bottom-6 right-6 z-[60] w-10 h-10 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 backdrop-blur-sm flex items-center justify-center text-[var(--color-text-dim)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)]/40 transition-all duration-300 nav-link cursor-pointer"
             title={isPlaying ? "Mute ambient sound" : "Play ambient sound"}
             aria-label={isPlaying ? "Mute ambient sound" : "Play ambient sound"}
         >

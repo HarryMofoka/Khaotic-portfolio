@@ -5,8 +5,12 @@ import gsap from "gsap";
  * Footer — Page footer with CTA, contact details, and copyright.
  * Enhanced with a magnetic CTA interaction (Phase 5A).
  */
-const Footer: React.FC = () => {
-    const ctaRef = useRef<HTMLHeadingElement>(null);
+interface FooterProps {
+    onScrollToTop?: () => void;
+}
+
+const Footer: React.FC<FooterProps> = ({ onScrollToTop }) => {
+    const ctaRef = useRef<HTMLButtonElement>(null);
     const containerRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
@@ -53,7 +57,11 @@ const Footer: React.FC = () => {
     }, []);
 
     const scrollToTop = () => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (onScrollToTop) {
+            onScrollToTop();
+        } else {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
     };
 
     return (
@@ -63,10 +71,12 @@ const Footer: React.FC = () => {
         >
             {/* ---- Large CTA Heading (Magnetic) ---- */}
             <div className="flex flex-col gap-8 mb-40 items-center text-center">
-                <h2
+                <button
+                    type="button"
                     ref={ctaRef}
                     onClick={scrollToTop}
-                    className="font-display text-[8vw] md:text-[6vw] leading-[1.1] text-[var(--color-text)] hover:text-[var(--color-text-dim)] transition-colors duration-500 cursor-pointer nav-link select-none"
+                    aria-label="Scroll back to top"
+                    className="font-display text-[8vw] md:text-[6vw] leading-[1.1] text-[var(--color-text)] hover:text-[var(--color-text-dim)] transition-colors duration-500 cursor-pointer nav-link select-none bg-transparent border-0"
                     style={{ transform: "rotate(2deg)" }}
                 >
                     We make
@@ -74,7 +84,7 @@ const Footer: React.FC = () => {
                     <span className="text-[var(--color-accent)] inline-block hover:scale-110 transition-transform duration-500">
                         Art.
                     </span>
-                </h2>
+                </button>
                 <p className="font-sans text-[10px] uppercase tracking-[0.4em] text-[var(--color-text-dim)]/40 mt-4">
                     Click to restart the loop
                 </p>
