@@ -413,3 +413,19 @@ html.lenis {
 .orb {
   transition: background-color 1s ease-in-out, opacity 1s ease-in-out;
 }
+
+/* Accessible keyboard focus indicators */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-marquee,
+  .custom-cursor.cursor-lab,
+  .glitch-text:hover::before,
+  .glitch-text:hover::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

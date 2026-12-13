@@ -88,6 +88,15 @@ const MenuOverlay: React.FC<MenuOverlayProps> = ({ isOpen, onClose }) => {
         }
     }, []);
 
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose();
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [isOpen, onClose]);
+
     const handleLinkClick = () => {
         onClose();
     };
@@ -95,6 +104,9 @@ const MenuOverlay: React.FC<MenuOverlayProps> = ({ isOpen, onClose }) => {
     return (
         <div
             ref={overlayRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site navigation menu"
             className={`fixed inset-0 z-[500] bg-[var(--color-bg)]/98 backdrop-blur-3xl flex flex-col ${isOpen || isAnimating ? 'pointer-events-auto' : 'pointer-events-none'}`}
             style={{ opacity: 0, visibility: 'hidden', display: 'none' }}
         >

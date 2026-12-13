@@ -290,11 +290,18 @@ const HeroCanvas: React.FC = () => {
      * the animation loop.
      * ----------------------------------------------------------------------- */
     useEffect(() => {
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let isVisible = true;
+
         /* ---- Animation Loop ---- */
         const animate = () => {
             const ctx = ctxRef.current;
             const canvas = canvasRef.current;
             if (!ctx || !canvas) {
+                rafRef.current = 0;
+                return;
+            }
+            if (!isVisible || document.hidden) {
                 rafRef.current = 0;
                 return;
             }
@@ -363,7 +370,11 @@ const HeroCanvas: React.FC = () => {
                 }
             }
 
-            rafRef.current = requestAnimationFrame(animate);
+            if (!reducedMotion) {
+                rafRef.current = requestAnimationFrame(animate);
+            } else {
+                rafRef.current = 0;
+            }
         };
 
         /* ---- Local resize helper ---- */
@@ -427,6 +438,24 @@ const HeroCanvas: React.FC = () => {
         const resizeObserver = new ResizeObserver(() => resizeCanvas());
         if (container) resizeObserver.observe(container);
 
+        const visibilityObserver = new IntersectionObserver(
+            (entries) => {
+                isVisible = entries.some((entry) => entry.isIntersecting);
+                if (isVisible && !document.hidden && !reducedMotion && !rafRef.current) {
+                    rafRef.current = requestAnimationFrame(animate);
+                }
+            },
+            { threshold: 0.05 },
+        );
+        if (container) visibilityObserver.observe(container);
+
+        const handleVisibilityChange = () => {
+            if (!document.hidden && isVisible && !reducedMotion && !rafRef.current) {
+                rafRef.current = requestAnimationFrame(animate);
+            }
+        };
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
         resizeCanvas();
 
         return () => {
@@ -434,6 +463,8 @@ const HeroCanvas: React.FC = () => {
             rafRef.current = 0;
             container?.removeEventListener("mousemove", handleMouseMove);
             container?.removeEventListener("mouseleave", handleMouseLeave);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+            visibilityObserver.disconnect();
             resizeObserver.disconnect();
             moodObserver.disconnect();
         };

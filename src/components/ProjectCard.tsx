@@ -170,8 +170,17 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
     return (
         <div
             ref={wrapperRef}
+            role="button"
+            tabIndex={0}
+            aria-label={`Open case study: ${project.title}`}
             className="project-wrapper group relative w-full flex flex-col items-center mb-[15vh] pointer-events-auto z-10"
             onClick={handleClick}
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onClick();
+                }
+            }}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >
@@ -188,6 +197,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
                     <img
                         src={project.cardImage}
                         alt={project.title}
+                        loading="lazy"
+                        decoding="async"
                         className={`w-full h-full object-cover grayscale-[30%] contrast-110 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 ease-out ${hasVideo && isHovered ? "opacity-0" : "opacity-100"
                             }`}
                     />
